@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Propuesta demo: La Karbonera</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" rel="stylesheet">
+<style>
+:root{--bg:#0c0907;--or:#ff6a13;--am:#ffc21a;--cr:#fff3e3;--mu:#c4b0a0}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--cr);font:16px/1.4 system-ui,sans-serif}
+h1,h2,.an{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:1}
+.demo{position:fixed;left:0;right:0;bottom:0;z-index:2000;background:var(--cr);color:#111;font-size:11px;text-align:center;padding:4px}
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;justify-content:space-between;align-items:center;padding:12px 18px;pointer-events:none}
+nav>*{pointer-events:auto}
+nav b{font:20px Anton,Impact,sans-serif}nav b i{color:var(--or);font-style:normal}
+.btn{display:inline-block;padding:10px 18px;border-radius:99px;border:2px solid var(--or);background:var(--or);color:#160800;font:800 14px system-ui;text-decoration:none;cursor:pointer}
+.btn.alt{background:#0008;color:var(--cr)}
+#carta{position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(90% 55% at 50% 68%,#8a2a00,#2a0e04 55%,var(--bg))}
+.info{position:absolute;top:64px;left:0;right:0;text-align:center;padding:0 18px;z-index:2;transition:opacity .25s,transform .25s}
+.info.out{opacity:0;transform:translateY(-16px)}
+.info h1{font-size:clamp(44px,min(14vw,12vh),130px);color:var(--am)}
+.info p{color:var(--mu);max-width:420px;margin:6px auto}
+.price{font:22px Anton,Impact,sans-serif;color:var(--cr)}
+#plate{position:absolute;left:50%;top:63%;width:min(96vw,60vh);aspect-ratio:1;transform:translate(-50%,-50%);will-change:transform;border-radius:50%;box-shadow:0 30px 50px #000b;cursor:pointer}
+.hint{position:absolute;bottom:34px;left:0;right:0;text-align:center;font-size:13px;color:var(--mu)}
+.dots{position:absolute;right:10px;top:50%;translate:0 -50%;display:grid;gap:8px}
+.dots i{width:8px;height:8px;border-radius:9px;background:#fff4}.dots i.on{background:var(--or);height:22px}
+#suc{position:relative;height:100vh;height:100svh;overflow:hidden;background:#111}
+#map,#sv{position:absolute;inset:0}
+#sv{opacity:0;pointer-events:none;transition:opacity .9s,transform 1.6s cubic-bezier(.2,.7,.2,1);transform:scale(1.9) translateY(18%);z-index:600;background:linear-gradient(#5aa7e8,#cfe8ff 70%,#555 70%)}
+#sv iframe{width:100%;height:100%;border:0}
+#suc.land #sv{opacity:1;transform:none;pointer-events:auto}
+.pick{position:absolute;z-index:500;left:0;right:0;bottom:34px;text-align:center;padding:0 10px}
+.pick h2{font-size:34px;text-shadow:0 2px 12px #000;margin-bottom:10px}
+.pick .btn{margin:4px}
+.sky{position:absolute;z-index:700;top:0;left:0;right:0;text-align:center;padding:58px 16px 60px;background:linear-gradient(#06101fe6 20%,#06101f99 65%,transparent);pointer-events:none;opacity:0;transform:translateY(-30px);transition:.8s 1s}
+#suc.land .sky{opacity:1;transform:none}
+.sky h2{font-size:clamp(34px,10vw,80px)}
+.sky p{margin-top:6px;text-shadow:0 1px 6px #000}
+.sky .row{margin-top:12px;pointer-events:none}.sky .row a{pointer-events:none;margin:3px}
+#suc.land .sky .row a{pointer-events:auto}
+.ctl{position:absolute;z-index:700;bottom:34px;left:0;right:0;display:none;justify-content:center;gap:8px}
+#suc.land .ctl{display:flex}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#sv{background:#0251b1;overflow:hidden;transform:scale(1.5);transform-origin:50% 40%;transition:opacity .8s,transform 1.4s cubic-bezier(.2,.7,.2,1),background-color 3.5s 1s}
+#sv.noche{background:#000410}
+#sv video{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:9/16;-webkit-mask-image:linear-gradient(transparent,#000 9%);mask-image:linear-gradient(transparent,#000 9%)}
+@media (min-aspect-ratio:9/16){#sv video{width:auto;height:100%;left:50%;translate:-50% 0;-webkit-mask-image:none;mask-image:none}#sv.sin{background:#000410}}
+#suc.land .sky{opacity:0;transform:translateY(-30px);transition:.8s}
+#suc.land.fin .sky{opacity:1;transform:none}
+#suc.land.fin .sky .row a{pointer-events:auto}
+#suc:not(.fin) .sky .row a{pointer-events:none!important}
+.ctl{bottom:48px}
+#bajada{position:relative;height:420vh}
+.esc{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#v{position:absolute;left:0;top:0;max-width:none;-webkit-mask-image:linear-gradient(transparent,#000 8%);mask-image:linear-gradient(transparent,#000 8%)}
+.esc .sky{transition:.5s}.esc .sky .row a{pointer-events:none!important}
+.esc.fin .sky{opacity:1;transform:none}.esc.fin .sky .row a{pointer-events:auto!important}
+.guia{position:absolute;left:0;right:0;bottom:48px;text-align:center;opacity:0;transition:.3s;text-shadow:0 1px 8px #000}
+.esc.ini .guia{opacity:1}
+.stage{touch-action:pan-y}
+.fl{position:absolute;top:63%;margin-top:-23px;z-index:3;width:46px;height:46px;border-radius:50%;border:2px solid var(--or);background:#000a;color:var(--cr);font-size:28px;line-height:1;cursor:pointer}
+#ant{left:8px}#sig{right:8px}
+.dots{top:auto;bottom:62px;right:0;left:0;translate:none;display:flex;justify-content:center}
+.dots i.on{height:8px;width:22px}
+.hint{bottom:42px}.dots{bottom:70px}
+</style>
+</head>
+<body>
+<nav><b>LA <i>KARBONERA</i></b><a class="btn alt" href="#suc">Sucursales</a></nav>
+<div class="demo">Propuesta de diseño (demo). No es el sitio oficial. Platillos e imágenes ilustrativas.</div>
+
+<main id="carta">
+  <div class="stage">
+    <div class="info" id="info"><h1 id="nom"></h1><p id="des"></p><div class="price" id="pre"></div></div>
+    <canvas id="plate" width="900" height="900" role="img"></canvas>
+    <div class="dots" id="dots"></div>
+    <button class="fl" id="ant" aria-label="Platillo anterior">‹</button><button class="fl" id="sig" aria-label="Platillo siguiente">›</button>
+    <div class="hint">Desliza o toca el plato para girarlo</div>
+  </div>
+</main>
+
+<section id="suc">
+  <div id="map"></div>
+  <div class="pick" id="pick"><h2>Elige tu sucursal</h2><p id="aviso" style="text-shadow:0 1px 8px #000"></p></div>
+  </section>
+
+<section id="bajada">
+  <div class="esc ini">
+    <canvas id="v" width="720" height="1280"></canvas>
+    <div class="guia">Sigue bajando ↓</div>
+    <div class="sky"><h2>Lázaro Cárdenas</h2><p>Calz. Lázaro Cárdenas 264 esq. 18 de Marzo, Boca del Río</p><p>Dom a jue 5 pm a 12:30 am · Vie y sáb 5 pm a 2 am</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=19.1540668,-96.125229">Cómo llegar</a><a class="btn alt" href="tel:+522294013546">Llamar</a></div></div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="frames1.js"></script>
+<script src="frames2.js"></script>
+<script>
+/* ===== CARTA: cambia textos, precios y fotos aqui. foto = PNG del plato visto desde arriba ===== */
+const CARTA=[
+ {n:'Pastor',d:'Del trompo, con piña, cebolla y cilantro.',p:'',t:'taco',c:['#b8350f','#d4521a','#8f2407'],x:'#ffd23f',foto:''},
+ {n:'Suadero',d:'Suave por dentro, dorado por fuera.',p:'',t:'taco',c:['#7a4524','#99603a','#5e3015'],foto:''},
+ {n:'Tripa',d:'Doradita y crujiente.',p:'',t:'taco',c:['#c9892f','#e2ad55','#9c6116'],foto:''},
+ {n:'Arrachera',d:'Al carbón, con papitas.',p:'',t:'carne',c:['#6b2f1a','#8a4326','#4a1d0e'],foto:''},
+ {n:'Volcán',d:'Tostada con queso fundido y carne.',p:'',t:'volcan',c:['#8a3a14','#b4571f','#6a2608'],foto:''},
+ {n:'Karbopapa',d:'Papa al carbón bien cargada.',p:'',t:'papa',c:['#b8350f','#d4521a','#8f2407'],foto:''}
+];
+const SUC=[
+ {n:'Lázaro Cárdenas',d:'Calz. Lázaro Cárdenas 264 esq. 18 de Marzo, Boca del Río',pin:[19.1540668,-96.125229],cam:[19.1540098,-96.125217],video:true},
+ {n:'Cándido Aguilar',d:'Av. Cándido Aguilar, Col. Villa Rica, Boca del Río',pin:[19.1324639,-96.1136287],cam:[19.1324639,-96.1136287]}
+];
+/* ===== dibujo de platillos ===== */
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h);return this};
+function dibuja(g,d){
+ let s=d.n.length*977+d.n.charCodeAt(0); const r=()=>(s=(s*16807)%2147483647)/2147483647;
+ const dot=(x,y,rx,ry,col,a=0)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,a,0,7);g.fill()};
+ const trozos=(x,y,R,n,z)=>{for(let i=0;i<n;i++){const a=r()*7,q=Math.sqrt(r())*R;g.save();g.translate(x+Math.cos(a)*q,y+Math.sin(a)*q);g.rotate(r()*7);g.fillStyle=d.c[i%3];g.beginPath();g.roundRect(-z/2,-z/3,z*(.7+r()*.6),z*.65,z*.28);g.fill();g.fillStyle='#0003';g.fillRect(-z/3,0,z*.5,z*.1);g.restore()}};
+ const verde=(x,y,R)=>{for(let i=0;i<18;i++){const a=r()*7,q=r()*R;dot(x+Math.cos(a)*q,y+Math.sin(a)*q,9,5,r()<.5?'#3f8f2a':'#62b53c',r()*7)}for(let i=0;i<14;i++){const a=r()*7,q=r()*R;g.fillStyle='#f6f1e4';g.fillRect(x+Math.cos(a)*q,y+Math.sin(a)*q,11,11)}};
+ const tortilla=(x,y,R)=>{dot(x,y,R,R,'#d9ac62');dot(x,y,R-9,R-9,'#efce8b');for(let i=0;i<26;i++){const a=r()*7,q=r()*(R-18);dot(x+Math.cos(a)*q,y+Math.sin(a)*q,4+r()*7,3+r()*5,'#b9792f88')}};
+ g.clearRect(0,0,900,900);
+ dot(450,450,445,445,'#1b1b1d');dot(450,450,415,415,'#2b2a2c');dot(450,450,355,355,'#222123');
+ g.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--or');g.lineWidth=8;g.beginPath();g.arc(450,450,430,0,7);g.stroke();
+ if(d.t==='taco'||d.t==='volcan'){
+  [[450,285],[310,540],[590,540]].forEach(([x,y])=>{tortilla(x,y,138);if(d.t==='volcan')for(let i=0;i<30;i++){const a=r()*7,q=r()*85;dot(x+Math.cos(a)*q,y+Math.sin(a)*q,30,24,'#ffcf45cc',a)}trozos(x,y,82,34,40);if(d.x)for(let i=0;i<7;i++)dot(x-60+r()*120,y-60+r()*120,17,12,d.x,r()*7);verde(x,y,80)});
+ }else if(d.t==='carne'){
+  for(let i=0;i<7;i++){g.save();g.translate(250+i*52,430);g.rotate(.35);g.fillStyle=d.c[i%3];g.beginPath();g.roundRect(-26,-150,52,300,24);g.fill();g.fillStyle='#c7685a';g.fillRect(-11,-125,22,250);g.fillStyle='#1c0b05aa';for(let k=-100;k<120;k+=62)g.fillRect(-26,k,52,10);g.restore()}
+  for(let i=0;i<9;i++){const x=300+r()*320,y=620+r()*100;dot(x,y,44,40,'#d99a35');dot(x-5,y-5,34,30,'#f3c766')}verde(430,430,170);
+ }else{
+  dot(450,450,300,225,'#7d4f24',-.3);dot(450,450,265,190,'#f0d68c',-.3);for(let i=0;i<45;i++){const a=r()*7,q=Math.sqrt(r())*170;dot(450+Math.cos(a)*q*1.2,450+Math.sin(a)*q*.8,34,22,'#ffc531cc',r()*7)}trozos(450,450,165,75,44);for(let i=0;i<14;i++)dot(320+r()*260,350+r()*200,20,9,'#fff8ea',r()*7);verde(450,450,170);
+ }
+ [[205,255],[705,300]].forEach(([x,y],i)=>{dot(x,y,52,52,'#5c9a1e');dot(x,y,43,43,'#d6ee8a');g.strokeStyle='#f4ffd0';g.lineWidth=4;for(let a=i;a<6.2+i;a+=.9){g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*40,y+Math.sin(a)*40);g.stroke()}});
+ dot(450,745,66,66,'#e9e2d6');dot(450,745,52,52,'#4f8a1d');
+}
+
+/* ===== scroll = giro ===== */
+const carta=document.getElementById('carta'),cv=document.getElementById('plate'),g=cv.getContext('2d'),info=document.getElementById('info'),dots=document.getElementById('dots');
+carta.style.height=(100+(CARTA.length-1)*90)+'vh';
+dots.innerHTML=CARTA.map(()=>'<i></i>').join('');
+let actual=-1;
+function pinta(i){
+ const d=CARTA[i];actual=i;cv.setAttribute('aria-label',d.n);
+ if(d.foto){const im=new Image();im.onload=()=>{if(actual!==i)return;g.clearRect(0,0,900,900);g.drawImage(im,0,0,900,900)};im.src=d.foto}else dibuja(g,d);
+ info.classList.add('out');setTimeout(()=>{nom.textContent=d.n;des.textContent=d.d;pre.textContent=d.p||'Precio por confirmar';info.classList.remove('out')},180);
+ [...dots.children].forEach((e,k)=>e.classList.toggle('on',k===i));
+}
+let destino=0,giro=0,antes=-1;
+const tope=x=>Math.min(CARTA.length-1,Math.max(0,x));
+function porScroll(){return tope(-carta.getBoundingClientRect().top/Math.max(1,carta.offsetHeight-innerHeight)*(CARTA.length-1))}
+/* a un platillo: mueve la pagina si se puede; si el visor no deja, gira el plato igual */
+function ir(i){
+ i=tope(i);destino=i;
+ const largo=carta.offsetHeight-innerHeight;
+ if(largo>50)scrollTo({top:carta.offsetTop+largo*i/(CARTA.length-1),behavior:'smooth'});
+}
+function anima(){
+ const p=porScroll();
+ if(Math.abs(p-antes)>.001){antes=p;destino=p}       /* el scroll manda cuando se mueve */
+ giro+=(destino-giro)*.16;if(Math.abs(destino-giro)<.002)giro=destino;
+ const i=Math.round(giro),f=Math.abs(giro-i)*2;
+ if(i!==actual)pinta(i);
+ cv.style.transform=`translate(-50%,-50%) rotate(${giro*360}deg) scale(${1-f*.18})`;
+ cv.style.opacity=1-f*f*.45;
+ requestAnimationFrame(anima);
+}
+const mesa=carta.firstElementChild;let x0=null,y0=0;
+mesa.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+mesa.addEventListener('touchend',e=>{
+ if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
+ if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))ir(Math.round(destino)+(dx<0?1:-1));
+},{passive:true});
+cv.addEventListener('click',()=>ir((Math.round(destino)+1)%CARTA.length));
+ant.onclick=()=>ir(Math.round(destino)-1);
+sig.onclick=()=>ir(Math.round(destino)+1);
+anima();
+
+/* ===== mapa -> caida -> Street View ===== */
+const suc=document.getElementById('suc'),sv=document.getElementById('sv'),pick=document.getElementById('pick');
+const medio=[(SUC[0].pin[0]+SUC[1].pin[0])/2,(SUC[0].pin[1]+SUC[1].pin[1])/2];
+let map=null,cur=null,turno=0;
+if(window.L){
+ map=L.map('map',{zoomControl:false,scrollWheelZoom:false,dragging:!L.Browser.mobile}).setView(medio,13);
+ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri'}).addTo(map);
+ SUC.forEach(s=>L.circleMarker(s.pin,{radius:12,color:'#fff',weight:3,fillColor:'#ff6a13',fillOpacity:1}).addTo(map).bindTooltip(s.n,{permanent:true,direction:'top',offset:[0,-10]}).on('click',()=>baja(s)));
+}
+function baja(s){
+ if(!s.video){aviso.textContent=s.n+': falta su foto. '+s.d;map&&map.flyTo(s.pin,19,{duration:3});return}
+ aviso.textContent='';const yo=++turno;
+ if(map)map.flyTo(s.pin,19,{duration:3});
+ setTimeout(()=>{if(yo===turno)bajada.scrollIntoView({behavior:'smooth'})},map?3300:50);
+}
+SUC.forEach(s=>{const b=document.createElement('button');b.className='btn';b.textContent=s.n;b.onclick=()=>baja(s);pick.appendChild(b)});
+
+/* ===== el scroll avanza el video y baja por el cuadro ===== */
+const ZOOM=2.8; /* que tan metido en el cielo empieza */
+const CIELO=[[10, 87, 182], [11, 91, 184], [112, 141, 203], [98, 108, 153], [15, 26, 49], [2, 9, 20], [0, 4, 16], [1, 3, 15], [1, 3, 15], [1, 3, 15], [1, 3, 16]];
+const bajada=document.getElementById('bajada'),esc=bajada.firstElementChild,v=document.getElementById('v');
+const FR=FR1.concat(FR2);
+const lienzo=v.getContext('2d'),IMG=FR.map(u=>{const i=new Image();i.src=u;return i});
+let puesto=-1;
+function pon(n){const i=IMG[n];if(n!==puesto&&i.complete&&i.naturalWidth){lienzo.drawImage(i,0,0,720,1280);puesto=n}}
+const lim=x=>Math.min(1,Math.max(0,x)),suave=x=>x*x*(3-2*x);
+let meta=0,ahora=0;
+function cuadro(){
+ const r=bajada.getBoundingClientRect(),vw=esc.clientWidth,vh=esc.clientHeight;
+ meta=lim(-r.top/(r.height-vh));
+ ahora+=(meta-ahora)*.18;if(Math.abs(meta-ahora)<.0005)ahora=meta;
+ if(r.top<vh&&r.bottom>0){
+  const k=suave(lim(ahora/.7));                    /* recorrido por el cuadro */
+  const base=Math.min(vw,vh*9/16),alto=base*16/9;
+  const w=base*(ZOOM-(ZOOM-1)*k),h=w*16/9;
+  v.style.width=w+'px';v.style.height=h+'px';
+  v.style.transform=`translate(${(vw-w)/2}px,${(vh-alto)*k}px)`;
+  const av=lim((ahora-.12)/.76);                    /* de dia a noche */
+  pon(Math.round(av*(IMG.length-1)));
+  const t=av*5;
+  const i=Math.min(CIELO.length-2,Math.floor(t*2)),f=lim(t*2-i);
+  esc.style.background=`rgb(${CIELO[i].map((c,n)=>Math.round(c+(CIELO[i+1][n]-c)*f))})`;
+  esc.classList.toggle('fin',ahora>.9);
+  esc.classList.toggle('ini',ahora<.06);
+ }
+ requestAnimationFrame(cuadro);
+}
+cuadro();
+</script>
+</body>
+</html>
